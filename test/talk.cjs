@@ -73,6 +73,8 @@ const V=(async()=>{const{p}=await open();await p.goto(O);const go=async l=>{awai
   const st=plan({kind:'steps',steps:[{t:'강의',done:'2027-03-02'},{t:'강의',done:''},{t:'강의',done:''}]});await go([st]);await restore([goal,st]);ok('same name steps',await p.evaluate(()=>JSON.parse(localStorage['plan-2027']).find(x=>x.id==='p1').steps.map(s=>!!s.done).join())==='true,false,false');
   const three=Object.fromEntries(Object.keys(logs(L0,'2027-03-01')).map(k=>[k,3]));await go([plan({target:3,log:three})]);await restore([goal,plan({target:1,was:[{k:'2027-03-02',d:A7,n:3}],log:{...three,...logs('2027-03-02',z)}})]);ok('newer backup',await num(p)===20,await num(p));
   await go([plan({days:[1,3,5],log:{}})]);await p.clock.setFixedTime(new Date('2027-03-11T03:00:00Z'));await p.reload();await p.click('#t-today');await p.click('[data-try]');ok('no rest line without streak',!await p.isVisible('#rest'),await T(p,'#rest'));await p.clock.setFixedTime(new Date('2027-03-12T03:00:00Z'));
+  // 쉬는 중에 백업하고 같은 날 다시 시작한 뒤 복원
+  await go([plan({log:logs(L0,z)})]);await p.click('#t-goals');await p.click('#l-p1');await p.click('#i-next');await p.click('#i-x');const rb=JSON.parse(await p.evaluate(()=>localStorage['plan-2027']));await p.click('#l-p1');await p.click('#i-now');await p.click('#i-x');await restore(rb);ok('same day resume kept',await p.evaluate(()=>JSON.parse(localStorage['plan-2027']).find(x=>x.id==='p1').status)==='now');
   // 횟수를 바꾼 뒤 지난 날
   await go([plan({target:1,was:[{k:'2027-03-12',d:[0,1,2,3,4,5,6],n:3}],log:{'2027-03-11':2}})]);await p.click('#t-today');await p.click('#w-2027-03-11');await p.click('.hit');ok('old rule completes',await p.locator('.tile.on').count()===1);
   // 끝낸 목표 다시 하기
