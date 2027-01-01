@@ -58,7 +58,7 @@ dialog{width:min(560px,100vw);max-width:none;max-height:92dvh;margin:auto auto 0
 dialog .btn{background:var(--card)}dialog .btn.main{background:var(--ink)}dialog .btn.kakao{background:#fee500}
 .stack{display:grid;gap:20px}fieldset{border:0;margin:0;padding:0}legend,.lab{font-weight:700;padding:0;margin-bottom:8px;display:block}.hint{display:block;margin-top:6px;font-size:14px;color:var(--sub)}
 select,.fld,textarea{width:100%;min-height:50px;padding:10px 14px;border:1px solid var(--edge);border-radius:12px;background:var(--card)}textarea{resize:vertical}::placeholder{color:var(--sub);opacity:1}
-.chip{position:relative;display:inline-flex}.chip input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}.chip span{display:grid;place-items:center;min-height:44px;min-width:44px;padding:6px 14px;border:1px solid var(--edge);border-radius:12px}.chip input:checked+span{background:var(--ink);border-color:var(--ink);color:var(--card);font-weight:700}.chip input:focus-visible+span{outline:3px solid var(--c);outline-offset:2px}
+.chip{position:relative;display:inline-flex}.chip input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}.chip span{display:grid;place-items:center;min-height:44px;min-width:44px;padding:6px 14px;border:1px solid var(--edge);border-radius:12px}.chip input:checked+span{background:var(--ink);border-color:var(--ink);color:var(--card);font-weight:700}.chip input:disabled+span{opacity:.4}.chip input:focus-visible+span{outline:3px solid var(--c);outline-offset:2px}
 .chip.sw span{padding:0;border:0;border-radius:50%;background:var(--c)!important;color:var(--on)!important}.chip.sw svg{opacity:0}.chip.sw :checked+span svg{opacity:1}.chip.ik span{padding:0}
 .seven{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.seven .chip span{width:100%;min-width:0;padding:0}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .opt{display:flex;gap:12px;align-items:center;min-height:54px;padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer}.opt input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--ok)}.opt b{display:block;font-weight:400}.opt :checked+span b{font-weight:700}.steps .opt :checked+span b{text-decoration:line-through;color:var(--sub);font-weight:400}
@@ -105,7 +105,7 @@ select,.fld,textarea{width:100%;min-height:50px;padding:10px 14px;border:1px sol
 <dialog id="dplan" aria-labelledby="ph"><form id="pform" class="stack" novalidate><h1 id="ph"></h1>
 <div><label class="lab" for="f-title">세부 목표</label><input class="fld" id="f-title" maxlength="60" placeholder="예: 10분 걷기"><span class="hint">너무 크게 잡지 마세요. 바쁜 날에도 할 수 있는 정도면 돼요.</span></div>
 <div><label class="lab" for="f-goal">어느 큰 목표에 넣을까요?</label><select id="f-goal"></select></div>
-<fieldset><legend>방법</legend><div class="row"><label class="chip"><input type="radio" name="kind" id="f-habit"><span>요일마다 반복</span></label><label class="chip"><input type="radio" name="kind" id="f-step"><span>순서대로 하나씩</span></label></div></fieldset>
+<fieldset><legend>방법</legend><div class="row"><label class="chip"><input type="radio" name="kind" id="f-habit"><span>요일마다 반복</span></label><label class="chip"><input type="radio" name="kind" id="f-step"><span>순서대로 하나씩</span></label></div><span class="hint" id="f-kind" hidden>기록이 있어서 방법은 바꿀 수 없어요. 바꾸려면 세부 목표를 새로 만들어 주세요.</span></fieldset>
 <div class="stack" id="f-h"><fieldset><legend>요일</legend><div class="seven" id="days"></div></fieldset>
 <div class="two"><div><label class="lab" for="f-target">하루 몇 번</label><input class="fld" type="number" inputmode="numeric" min="1" max="99" id="f-target"></div><div><label class="lab" for="f-unit">단위</label><input class="fld" id="f-unit" maxlength="6" placeholder="번, 잔, 쪽"></div></div>
 <div class="two"><div><label class="lab" for="f-when">언제 할까요?</label><input class="fld" id="f-when" maxlength="40" placeholder="예: 퇴근하고"></div><div><label class="lab" for="f-time">알림 시각</label><input class="fld" type="time" id="f-time"></div></div></div>
@@ -115,7 +115,7 @@ select,.fld,textarea{width:100%;min-height:50px;padding:10px 14px;border:1px sol
 
 <dialog id="dinfo" aria-labelledby="ih"><div class="stack" id="info"></div></dialog>
 <dialog id="ddata" aria-labelledby="bh"><div class="stack"><h1 id="bh">백업과 복원</h1><div><h2>백업</h2><p class="sub">목표와 기록을 파일로 저장하거나 글로 복사해요. 글은 카톡 ‘나와의 채팅’이나 메모장에 붙여 두세요.</p><div class="row" style="margin-top:12px"><button class="btn main" id="bfile">파일로 저장</button><button class="btn" id="bcopy">글로 복사</button></div></div>
-<div><h2>복원</h2><label class="sub" for="btext">백업한 글을 붙여 넣으세요. 겹치는 목표만 백업 내용으로 바뀌어요.</label><textarea id="btext" rows="4" style="margin:12px 0"></textarea><div class="row"><button class="btn" id="bload">붙여 넣은 글로 복원</button><label class="btn" for="bpick">파일로 복원</label><input type="file" id="bpick" accept=".json,application/json,text/plain" style="position:absolute;width:1px;height:1px;opacity:0"></div></div><p id="bmsg" role="status"></p><button class="btn wide" data-close>닫기</button></div></dialog>
+<div><h2>복원</h2><label class="sub" for="btext">백업한 글을 붙여 넣으세요. 바로 바뀌지 않고 먼저 물어봐요.</label><textarea id="btext" rows="4" style="margin:12px 0"></textarea><div class="row"><button class="btn" id="bload">붙여 넣은 글로 복원</button><label class="btn" for="bpick">파일로 복원</label><input type="file" id="bpick" accept=".json,application/json,text/plain" style="position:absolute;width:1px;height:1px;opacity:0"></div></div><p id="bmsg" role="status"></p><div class="row" id="bask" hidden><button class="btn main" id="byes">복원하기</button><button class="btn" id="bno">취소</button></div><button class="btn" id="bundo" hidden>복원 전으로 되돌리기</button><button class="btn wide" data-close>닫기</button></div></dialog>
 <dialog id="dhome" aria-labelledby="hh"><div class="stack"><h1 id="hh">홈 화면에 추가하기</h1><p>아이폰은 오래 안 연 사이트의 기록을 지울 수 있어요. 홈 화면 아이콘으로 쓰면 그럴 걱정이 적어요.</p><ol style="margin:0;padding-left:22px"><li>Safari의 공유 단추를 눌러요.</li><li>‘홈 화면에 추가’를 눌러요.</li><li>이제부터 새로 생긴 아이콘으로 열어요.</li></ol><p id="homeold"><b>지금 기록은 아이콘으로 저절로 안 넘어가요.</b> 먼저 공유 메뉴의 ‘백업과 복원’에서 글로 복사한 다음, 아이콘으로 열어 복원하세요.</p><button class="btn main wide" id="homeok">알겠어요</button><button class="btn wide" data-close>나중에</button></div></dialog>
 <div id="toast" role="status" hidden></div><div id="party" aria-hidden="true"></div>
 
@@ -177,7 +177,7 @@ const load=l=>{const a=l.map(clean).filter(Boolean).sort((a,b)=>a.made-b.made);G
 /* 저장된 글이 깨져 있으면 원본을 따로 보관하고, 마지막으로 멀쩡했던 사본(-good)을 쓴다 */
 let broken=false;
 const parse=k=>{const raw=localStorage.getItem(k);if(!raw)return[];const l=JSON.parse(raw);if(!Array.isArray(l))throw 0;return l.map(clean).filter(Boolean)};
-function readLocal(){let raw=null;try{raw=localStorage.getItem(KEY);const l=parse(KEY);if(l.length)localStorage.setItem(KEY+'-good',raw);return l}catch{
+function readLocal(){let raw=null;try{raw=localStorage.getItem(KEY);const l=parse(KEY);if(l.length)try{localStorage.setItem(KEY+'-good',raw)}catch{/* 사본을 못 남겨도 원래 기록은 멀쩡하다 */}return l}catch{
   if(!raw)return[];broken=true;try{localStorage.setItem(KEY+'-broken',raw)}catch{}try{return parse(KEY+'-good')}catch{return[]}}}
 const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem(KEY+k)||'';localStorage.setItem(KEY+k,v)}catch{return''}};
 const local={name:'local',w(){try{localStorage.setItem(KEY,JSON.stringify([...G,...P]));return Promise.resolve()}catch(e){return Promise.reject(e)}},set(){return this.w()},patch(){return this.w()},del(){return this.w()}};
@@ -220,7 +220,9 @@ const level=(k,l)=>{const[a,b]=count(k,l);return a?a===b?2:1:0};
 const total=p=>p.kind==='steps'?p.steps.filter(s=>s.done).length:Object.keys(p.log).filter(k=>did(p,k)).length;
 /* 일요일부터 토요일까지 한 주에 하루는 놓쳐도 연속이 이어진다. 쉰 날은 세지 않는다 */
 const week=k=>shift(k,-day(k).getDay());
-function run(l){let n=0;const t=now(),used=new Set();for(let k=t;k>=FIRST;k=shift(k,-1)){const[a,b]=count(k,l);if(!b)continue;if(a===b)n++;else if(k!==t){if(used.has(week(k)))break;used.add(week(k))}}return{n,used}}
+/* 한 번도 안 한 채 지나간 주를 끼고 연달아 놓치면 끊긴다. 주 1회 목표가 쉬는 날만으로 이어지지 않게 한다 */
+const blank=(k,l)=>{const s=week(k);if(s>=week(now()))return false;for(let i=0;i<7;i++){const[a,b]=count(shift(s,i),l);if(b&&a===b)return false}return true};
+function run(l){let n=0,gap='';const t=now(),used=new Set();for(let k=t;k>=FIRST;k=shift(k,-1)){const[a,b]=count(k,l);if(!b)continue;if(a===b){n++;gap=''}else if(k!==t){if(used.has(week(k))||gap&&(blank(k,l)||blank(gap,l)))break;used.add(week(k));gap=k}}return{n,used}}
 const streak=l=>run(l).n;
 function missed(l){const t=now();for(let k=week(t);k<t;k=shift(k,1)){const[a,b]=count(k,l);if(a<b)return true}return false}
 const dayText=d=>d.length===7?'매일':d.join()==='1,2,3,4,5'?'평일':d.join()==='0,6'?'주말':[1,2,3,4,5,6,0].filter(x=>d.includes(x)).map(x=>W[x]).join('·');
@@ -332,7 +334,7 @@ function act(a,p){
   if(a==='edit'){$('dinfo').close();openPlan(p)}
   if(a==='done'){patch(p,{status:'done',doneAt:now()});$('dinfo').close();party();toast(`‘${name(p)}’ 끝! 고생했어요.`)}
   if(a==='next'){patch(p,{status:'next',pause:[...p.pause,{a:now(),b:''}]});toast('쉬는 동안에는 오늘 목록에 안 나와요.')}
-  if(a==='now')patch(p,{status:'now',pause:p.pause.map(r=>r.b?r:{a:r.a,b:now()}).filter(r=>r.a<r.b),doneAt:'',...(p.end<now()&&now()<=LAST?{end:LAST}:{})});
+  if(a==='now')patch(p,{status:'now',pause:[...p.pause,...(p.status==='done'&&p.doneAt?[{a:p.doneAt,b:now()}]:[])].map(r=>r.b?r:{a:r.a,b:now()}).filter(r=>r.a<r.b),doneAt:'',...(p.end<now()&&now()<=LAST?{end:LAST}:{})});
   if(a==='del'){$('dinfo').close();drop(p.id);toast(`‘${name(p)}’ 지웠어요.`,'되돌리기',()=>store&&put(p))}}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,p=P.find(x=>x.id===(d.hit||d.info));
   if('close'in d)b.closest('dialog').close();if(d.tab){if(d.tab==='today')sel=now();show(d.tab)}if(d.go)go(shift(sel,+d.go));if(d.day){go(d.day);if(tab!=='today')show('today')}
@@ -362,7 +364,7 @@ $('gdel').onclick=()=>{const g=G.find(x=>x.id===editing),l=P.filter(p=>p.goal===
 function openPlan(p,gid=''){if(!store)return;editing=p?.id||null;const n=now();$('ph').textContent=p?'세부 목표 고치기':'세부 목표 추가';$('ferr').hidden=true;$('f-more').open=false;
   $('f-goal').innerHTML=G.map(g=>`<option value="${g.id}">${esc(g.title)}</option>`).join('')+'<option value="">큰 목표 없이</option>';$('f-goal').value=p?.goal??gid;if(!$('f-goal').value)$('f-goal').value='';
   const v={title:p?name(p):'',when:p?.when||'',unit:p?.unit||'',target:p?.target||1,time:p?.time||'',steps:p?.steps.map(s=>s.t).join('\n')||'',start:p?.start||(n<FIRST?FIRST:n>LAST?LAST:n),end:p?.end||LAST};for(const k in v)$('f-'+k).value=v[k];
-  $(p?.kind==='steps'?'f-step':'f-habit').checked=true;ALL.forEach(d=>$('w'+d).checked=(p?.days||ALL).includes(d));$('fi-'+IK.indexOf(p?.icon||'target')).checked=true;kind();$('dplan').showModal();$('dplan').scrollTop=0;if(!p)$('f-title').focus()}
+  $(p?.kind==='steps'?'f-step':'f-habit').checked=true;{const lock=!!p&&(total(p)>0||Object.keys(p.log).length>0);$('f-kind').hidden=!lock;$('f-step').disabled=lock&&p.kind!=='steps';$('f-habit').disabled=lock&&p.kind==='steps'}ALL.forEach(d=>$('w'+d).checked=(p?.days||ALL).includes(d));$('fi-'+IK.indexOf(p?.icon||'target')).checked=true;kind();$('dplan').showModal();$('dplan').scrollTop=0;if(!p)$('f-title').focus()}
 $('pform').onchange=kind;
 $('pform').onsubmit=e=>{e.preventDefault();const x=i=>$('f-'+i).value.trim(),bad=(m,f)=>{$('ferr').textContent=m;$('ferr').hidden=false;$(f).focus()},st=$('f-step').checked,days=ALL.filter(d=>$('w'+d).checked),lines=x('steps').split('\n').map(s=>s.trim().slice(0,120)).filter(Boolean).slice(0,100);
   if(!x('title'))return bad('세부 목표를 적어 주세요.','f-title');if(!st&&!days.length)return bad('요일을 하나 이상 골라 주세요.','w1');if(!st&&!(+x('target')>=1&&+x('target')<=99))return bad('하루 횟수는 1부터 99까지 쓸 수 있어요.','f-target');if(st&&!lines.length)return bad('할 일을 한 줄 이상 적어 주세요.','f-steps');
@@ -436,7 +438,7 @@ async function token(o){const x=await fetch('https://kauth.kakao.com/oauth/token
   if(!x.ok)throw Object.assign(new Error(j.error_code||'token'),{auth:x.status<500&&x.status!==429});
   T={...T,at:j.access_token,exp:Date.now()+(j.expires_in-60)*1000,...(j.refresh_token?{rt:j.refresh_token}:{})};keep()}
 async function kapi(path,data,method='POST',retry=true){if(!(T.exp>Date.now()))await token({grant_type:'refresh_token',refresh_token:T.rt});
-  const q=new URLSearchParams(data||{}),body=method==='POST',x=await fetch('https://kapi.kakao.com'+path+(body||!data?'':'?'+q),{method,headers:{Authorization:'Bearer '+T.at},...(body?{body:q}:{})}),j=await x.json().catch(()=>({}));
+  const q=new URLSearchParams(data||{}),body=method==='POST',x=await fetch('https://kapi.kakao.com'+path+(body||!data?'':'?'+q),{method,keepalive:true,headers:{Authorization:'Bearer '+T.at},...(body?{body:q}:{})}),j=await x.json().catch(()=>({}));
   if(x.ok)return j;if(x.status===401&&retry){T.exp=0;return kapi(path,data,method,false)}
   throw Object.assign(new Error(j.msg||'kapi'),{status:x.status,code:j.code,auth:x.status===401})}
 async function talkLogin(){const v=rand(),st=rand(),h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
@@ -451,14 +453,16 @@ async function talkBack(){const q=new URLSearchParams(location.search);if(!q.has
     const old=((await kapi('/v2/api/calendar/calendars',{filter:'USER'},'GET')).calendars||[]).find(c=>c.name===CAL);if(old)await kapi('/v2/api/calendar/delete/calendar',{calendar_id:old.id},'DELETE');
     T={...T,cal:(await kapi('/v2/api/calendar/create/calendar',{name:CAL,color:'GREEN',reminder:0})).calendar_id,ev:{},time:talkTime()};keep();talkErr='';draw();toast('카카오톡 알림을 켰어요.')}
   catch(e){talkFail(e);if(!T?.cal){T=null;keep()}draw()}}
-function talkFail(e){talkErr=e.auth?'카카오 로그인이 끊겼어요. 다시 켜 주세요.':e.code===-402?'톡캘린더 사용에 동의해야 알림을 보낼 수 있어요.':e.status===403?'아직 등록된 사람만 카카오톡 알림을 쓸 수 있어요.':e.status===404||e.status===400?'톡캘린더 일정을 찾지 못했어요. 알림을 껐다가 다시 켜 주세요.':e.status===429?'카카오가 잠시 막았어요. 나중에 다시 보낼게요.':'카카오톡 알림을 고치지 못했어요. 인터넷이 되면 다시 해 볼게요.';
+function talkFail(e){talkErr=e.auth?'카카오 로그인이 끊겼어요. 다시 켜 주세요.':e.code===-402?'톡캘린더 사용에 동의해야 알림을 보낼 수 있어요.':e.status===403?'아직 등록된 사람만 카카오톡 알림을 쓸 수 있어요.':e.status===404||e.status===400?'톡캘린더 일정을 찾지 못했어요. 알림을 껐다가 다시 켜 주세요.':e.status===429?'카카오가 잠시 막았어요. 나중에 다시 보낼게요.':'카카오톡 알림을 바꾸지 못했어요. 인터넷이 되면 다시 해 볼게요.';
   if(e.auth&&T){T=null;keep()}}
 const cut=(s,n)=>[...s].length>n?[...s].slice(0,n-1).join('')+'…':s;
 function talkPlan(k){const t=now(),l=P.filter(p=>due(p,k)||(k>t&&p.kind==='steps'&&p.status==='now'&&k>=p.start&&k<=p.end&&p.steps.some(s=>!s.done)));if(!l.length)return null;
   const a=l.filter(p=>did(p,k)),b=l.filter(p=>!did(p,k)),n=l.length;let title=k>t||!a.length?`오늘 할 일 ${n}개, 체크했나요?`:!b.length?`오늘 ${n}개 다 했어요`:`오늘 ${n}개 중 ${a.length}개 했어요. 남은 것: ${b.map(name).join(', ')}`;
   const w=weekOf();if(k===t&&day(k).getDay()===6)title+=` (이번 주 ${w[1]}번 중 ${w[0]}번)`;
   return{title:cut(title,50),description:cut([...(a.length?['한 것: '+a.map(name).join(', ')]:[]),...(b.length?[(k>t?'할 일: ':'남은 것: ')+b.map(name).join(', ')]:[]),HERE].join('\n'),4000)}}
-function talkSoon(){if(!talkable||!T?.cal||!ready)return;clearTimeout(talkTimer);talkTimer=setTimeout(talkSync,1200)}
+function talkSoon(){if(!talkable||!T?.cal||!ready)return;clearTimeout(talkTimer);talkTimer=setTimeout(()=>{talkTimer=0;talkSync()},1200)}
+/* 체크하자마자 앱을 닫아도 바뀐 내용이 나가게 한다 */
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&talkTimer){clearTimeout(talkTimer);talkTimer=0;talkSync()}});
 async function talkSync(){if(talking){again=true;return}talking=true;const gen=T?.cal,live=()=>T&&T.cal===gen;
   try{const t=now(),hm=talkTime();for(const k in T.ev)if(k<t)delete T.ev[k];
     for(let i=0;i<14&&live();i++){const k=shift(t,i),[h,m]=hm.split(':').map(Number),d=day(k);d.setHours(h,m,0,0);if(d<=new Date())continue;
@@ -477,7 +481,7 @@ $('talktime').onchange=e=>{if(!T||!e.target.value)return;const[h,m]=e.target.val
 $('talkoff').onclick=async()=>{$('talkoff').disabled=true;const old=T;try{await kapi('/v2/api/calendar/delete/calendar',{calendar_id:T.cal},'DELETE');await kapi('/v1/user/unlink').catch(()=>{});toast('카카오톡 알림을 껐어요.')}catch{toast(`알림을 껐어요. 톡캘린더에 ‘${CAL}’ 캘린더가 남아 있으면 직접 지워 주세요.`)}if(T===old||T?.cal===old.cal){T=null;talkErr='';keep()}$('talkoff').disabled=false;drawTalk()};
 
 /* ===== 백업, 시작 ===== */
-$('backup').onclick=()=>{$('bmsg').textContent='';$('btext').value='';$('ddata').showModal()};
+$('backup').onclick=()=>{$('bmsg').textContent='';$('bask').hidden=$('bundo').hidden=true;$('btext').value='';$('ddata').showModal()};
 const dump=()=>JSON.stringify({app:KEY,saved:now(),plans:[...G,...P]}),saved=()=>{pref('-saved',now());draw()};
 $('bcopy').onclick=async()=>{const k=await copy(dump(),$('btext'));$('bmsg').textContent=k?'복사했어요.':'아래 칸의 글을 직접 복사해 주세요.';if(k)saved()};
 $('bfile').onclick=async()=>{const b=new Blob([dump()],{type:'application/json'}),f=`2027목표-백업-${now()}.json`;
@@ -487,10 +491,18 @@ $('bpick').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
 /* 아이폰 Safari는 오래 안 연 사이트의 기록을 지울 수 있어 홈 화면 추가를 권한다 */
 function tipOf(){const until=pref('-tip');if(!ready||isDay(until)&&now()<until)return null;const ios=/iPhone|iPad/.test(navigator.userAgent),app=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
   if(web&&ios&&!app&&!/KAKAOTALK/i.test(navigator.userAgent)&&pref('-home')!=='1')return['홈 화면에 추가해서 쓰면 기록이 더 안전해요.','방법 보기',()=>{$('homeold').hidden=![...G,...P].length;$('dhome').showModal()}];
-  const lb=pref('-saved'),sum=P.reduce((s,p)=>s+total(p),0);return store===local&&sum>=10&&(!isDay(lb)||shift(lb,30)<now())?['백업한 지 오래됐어요.','백업하기',()=>$('backup').click()]:null}
+  const lb=pref('-saved'),sum=P.reduce((s,p)=>s+total(p),0);return store===local&&sum>=10&&(!isDay(lb)||shift(lb,30)<now())?[isDay(lb)?'백업한 지 오래됐어요.':'아직 백업한 적이 없어요.','백업하기',()=>$('backup').click()]:null}
 function drawTip(){const n=$('tip'),x=tipOf();n.hidden=!x;if(!x||n.dataset.t===x[0])return;n.dataset.t=x[0];n.innerHTML=`<span></span><button class="btn"></button><button class="ico" aria-label="일주일 동안 안 보기">${ic('x')}</button>`;n.children[0].textContent=x[0];n.children[1].textContent=x[1];n.children[1].onclick=x[2];n.children[2].onclick=()=>{pref('-tip',shift(now(),7));drawTip()}}
 $('homeok').onclick=()=>{pref('-home','1');drawTip();$('dhome').close()};
-$('bload').onclick=()=>{let l;try{const j=JSON.parse($('btext').value);l=j.app===KEY&&j.plans.map(clean).filter(Boolean)}catch{}if(!l)return $('bmsg').textContent='백업한 글이 아니거나 일부가 빠졌어요. 전체를 다시 붙여 넣어 주세요.';if(!store)return $('bmsg').textContent='연결이 끊겼어요.';l.forEach(put);$('bmsg').textContent=`목표 ${l.length}개를 복원했어요.`};
+/* 체크 기록은 날짜마다 많은 쪽을 남겨 옛 백업을 넣어도 줄지 않는다 */
+function merge(a,b){if(!a||a.type!=='plan'||b.type!=='plan')return b;const log={...a.log};for(const k in b.log)log[k]=Math.max(log[k]||0,b.log[k]);
+  const left=[...a.steps],steps=b.steps.map(s=>{const i=left.findIndex(x=>x.t===s.t);return i<0?s:{...s,done:s.done||left.splice(i,1)[0].done}}).concat(a.kind===b.kind?left.filter(x=>!b.steps.some(s=>s.t===x.t)):[]);return clean({...b,log,steps})}
+let back=null,undo=null;
+$('bload').onclick=()=>{let l,j;$('bask').hidden=$('bundo').hidden=true;try{j=JSON.parse($('btext').value);l=j.app===KEY&&j.plans.map(clean).filter(Boolean)}catch{}if(!l)return $('bmsg').textContent='백업한 글이 아니거나 일부가 빠졌어요. 전체를 다시 붙여 넣어 주세요.';if(!store)return $('bmsg').textContent='연결이 끊겼어요.';
+  const have=l.filter(x=>[...G,...P].some(y=>y.id===x.id)).length;back=l;$('bask').hidden=false;$('bmsg').textContent=`${isDay(j.saved)?nice(j.saved)+'에 백업한 ':''}목표 ${l.length}개를 복원할까요?`+(have?` 그중 ${have}개는 지금 있는 목표예요. 이름과 요일은 백업한 때로 바뀌고, 체크 기록은 합쳐요.`:'')};
+$('bno').onclick=()=>{back=null;$('bask').hidden=true;$('bmsg').textContent='복원하지 않았어요.'};
+$('byes').onclick=()=>{if(!back||!store)return;const all=[...G,...P];undo=back.map(x=>[x.id,structuredClone(all.find(y=>y.id===x.id)||null)]);back.forEach(x=>put(merge(all.find(y=>y.id===x.id),x)));$('bask').hidden=true;$('bundo').hidden=false;$('bmsg').textContent=`목표 ${back.length}개를 복원했어요.`;back=null};
+$('bundo').onclick=()=>{if(!undo||!store)return;undo.forEach(([id,x])=>x?put(x):drop(id));undo=null;$('bundo').hidden=true;$('bmsg').textContent='복원하기 전으로 되돌렸어요.'};
 function roll(){const t=now();if(t!==last){if(sel===last)sel=t;last=t;draw()}}setInterval(roll,60000);document.addEventListener('visibilitychange',roll);
 const openDlg=()=>['dgoal','dplan'].find(i=>$(i).open);
 function start(s){if(isDay(s?.sel)&&s.sel!==s.today)sel=s.sel;if(TABS[s?.tab])tab=s.tab;guest();draw();connect().then(()=>{if(talkable)talkBack();if(!s?.dlg)return;const i=setInterval(()=>{if(!ready)return;clearInterval(i);const t=TPL[s.tpl];s.dlg==='dgoal'?openGoal(G.find(g=>g.id===s.editing),t):openPlan(P.find(p=>p.id===s.editing));for(const[k,v]of s.vals||[]){const e=$(k);if(e)typeof v==='boolean'?e.checked=v:e.value=v}kind()},100)})}
