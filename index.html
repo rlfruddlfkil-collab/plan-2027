@@ -90,7 +90,7 @@ select,.fld,textarea{width:100%;min-height:50px;padding:10px 14px;border:1px sol
 <fieldset><legend>보여 줄 목표</legend><div id="which"></div></fieldset>
 
 </div></div>
-<div id="talkbox" hidden><h2 class="sec">카카오톡 알림</h2><div class="box stack" style="gap:14px"><p class="sub" id="talkmsg" role="status"></p><a href="guide.html" style="color:inherit;min-height:44px;display:inline-flex;align-items:center;justify-self:start">알림 켜는 방법 보기</a><div id="talkon" class="stack" style="gap:14px"><div><label class="lab" for="talktime">알림 시각</label><input class="fld" type="time" step="300" id="talktime"></div><div class="row"><button class="btn" id="talkoff">알림 끄기</button></div></div><button class="btn kakao wide" id="talkin">카카오톡 알림 켜기</button></div></div>
+<div id="talkbox" hidden><h2 class="sec">카카오톡 알림</h2><div class="box stack" style="gap:14px"><p class="sub" id="talkmsg" role="status"></p><a href="guide.html" style="color:inherit;min-height:44px;display:inline-flex;align-items:center;justify-self:start">알림 도움말 보기</a><div id="talkon" class="stack" style="gap:14px"><div><label class="lab" for="talktime">알림 시각</label><input class="fld" type="time" step="300" id="talktime"></div><div class="row"><button class="btn" id="talkoff">알림 끄기</button></div></div><button class="btn kakao wide" id="talkin">카카오톡 알림 켜기</button></div></div>
 <h2 class="sec">백업</h2><div class="box"><p class="sub" id="where"></p><p class="sub" id="lastb" style="margin-bottom:12px"></p><button class="btn" id="backup">백업과 복원</button></div></section>
 <section id="v-guest" hidden></section>
 </main>
@@ -391,11 +391,11 @@ function drawShare(){drawTalk();const h=groups();$('which').innerHTML=h.length?h
   for(const i of['kakao','saveimg','copylink'])$(i).disabled=!store||!chosen().length;
   $('shint').textContent=$('sz-bg').checked?'이미지를 저장한 뒤 카카오톡 프로필 편집에서 배경 사진으로 고르세요. 프로필 사진에 안 가리게 아래쪽은 비웠어요.':web?'링크에는 지금까지 한 것만 담겨요. 나중에 또 하면 다시 보내 주세요.':host?'카드 그림은 ‘이미지 저장’으로 받아서 따로 올려 주세요.':'카드와 글을 카카오톡 대화방에 보낼 수 있어요.';
   paint($('cv'),{who:$('nick').value.trim(),now:$('sm-now').checked,tall:$('sz-bg').checked,bg:BG[on('bg')],list:chosen().map(([g,l])=>({t:g.title,i:g.icon,c:g.color,n:l.reduce((s,p)=>s+total(p),0),s:l.slice(0,3).map(p=>name(p)),y:DAYS.map(k=>level(k,l))}))})}
-function paint(cv,o){const w=1080,h=o.tall?1920:Math.min(1350,384+324*Math.max(1,Math.min(4,o.list.length)));cv.width=w;cv.height=h;const x=cv.getContext('2d'),ink=o.bg==='#fee500'?'#191919':'#fff',F=(s,b)=>x.font=`${b?'700 ':''}${s}px Tahoma,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif`;
+function paint(cv,o){const w=1080,h=o.tall?1920:o.list.length>3?1350:384+344*Math.max(1,o.list.length);cv.width=w;cv.height=h;const x=cv.getContext('2d'),ink=o.bg==='#fee500'?'#191919':'#fff',F=(s,b)=>x.font=`${b?'700 ':''}${s}px Tahoma,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif`;
   const fit=(t,m)=>{if(x.measureText(t).width<=m)return t;while(t&&x.measureText(t+'…').width>m)t=t.slice(0,-1);return t+'…'};
   x.fillStyle=o.bg;x.fillRect(0,0,w,h);x.fillStyle=ink;x.textBaseline='alphabetic';let y=o.tall?190:130;
   F(44);x.globalAlpha=.8;x.fillText(fit(o.who?`${o.who}의 2027년`:'나의 2027년',900),80,y);x.globalAlpha=1;F(84,1);y+=104;x.fillText(o.now?'여기까지 했다':'올해 이거 한다',80,y);y+=64;
-  const end=o.tall?1230:h-110,L=o.list.slice(0,4),H=Math.min(300,(end-y-(L.length-1)*24)/Math.max(1,L.length));
+  const end=o.tall?1230:h-110,L=o.list.slice(0,4),H=Math.min(320,(end-y-(L.length-1)*24)/Math.max(1,L.length));
   L.forEach((g,i)=>{const t=y+i*(H+24),c=COL[g.c];x.fillStyle='#fff';x.beginPath();x.roundRect(80,t,920,H,36);x.fill();x.fillStyle=c;x.beginPath();x.roundRect(112,t+32,96,96,28);x.fill();
     x.save();x.translate(130,t+50);x.scale(2.5,2.5);x.strokeStyle='#fff';x.lineWidth=2;x.lineCap=x.lineJoin='round';const d=new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${IC[g.i]||IC.target}</svg>`,'image/svg+xml').documentElement;
     for(const e of d.children){const a=n=>+e.getAttribute(n)||0,q=new Path2D(e.tagName==='path'?e.getAttribute('d'):undefined);if(e.tagName==='circle')q.arc(a('cx'),a('cy'),a('r'),0,7);if(e.tagName==='rect')q.roundRect(a('x'),a('y'),a('width'),a('height'),a('rx'));if(e.tagName==='line'){q.moveTo(a('x1'),a('y1'));q.lineTo(a('x2'),a('y2'))}x.stroke(q)}x.restore();
@@ -460,8 +460,8 @@ async function talkBack(){const q=new URLSearchParams(location.search);if(!q.has
   try{await token({grant_type:'authorization_code',redirect_uri:HERE,code:q.get('code'),code_verifier:l.v});
     const old=((await kapi('/v2/api/calendar/calendars',{filter:'USER'},'GET')).calendars||[]).find(c=>c.name===CAL);if(old)await kapi('/v2/api/calendar/delete/calendar',{calendar_id:old.id},'DELETE');
     T={...T,cal:(await kapi('/v2/api/calendar/create/calendar',{name:CAL,color:'GREEN',reminder:0})).calendar_id,ev:{},time:talkTime()};keep();talkErr='';draw();toast('카카오톡 알림을 켰어요.')}
-  catch(e){talkFail(e);if(!T?.cal){T=null;keep()}draw()}}
-function talkFail(e){talkErr=e.auth?'카카오 로그인이 끊겼어요. 다시 켜 주세요.':e.code===-402?'톡캘린더 사용에 동의해야 알림을 보낼 수 있어요.':e.status===403?'아직 등록된 사람만 카카오톡 알림을 쓸 수 있어요.':e.status===404||e.status===400?'톡캘린더 일정을 찾지 못했어요. 알림을 껐다가 다시 켜 주세요.':e.status===429?'카카오가 잠시 막았어요. 나중에 다시 보낼게요.':'카카오톡 알림을 바꾸지 못했어요. 인터넷이 되면 다시 해 볼게요.';
+  catch(e){const first=!T?.cal;talkFail(e);if(first){if(e.auth)talkErr=`알림을 켜지 못했어요. 앱을 만든 사람에게 알려 주세요. (${e.message})`;T=null;keep()}draw()}}
+function talkFail(e){talkErr=e.auth?'카카오 로그인이 끊겼어요. 다시 켜 주세요.':e.code===-402?'톡캘린더 사용에 동의해야 알림을 보낼 수 있어요.':e.status===403?'아직 등록된 사람만 카카오톡 알림을 쓸 수 있어요.':e.status===404||e.status===400?'톡캘린더 일정을 찾지 못했어요. 다른 기기에서 알림을 켰다면 그 기기에서만 와요. 아니라면 껐다가 다시 켜 주세요.':e.status===429?'카카오가 잠시 막았어요. 나중에 다시 보낼게요.':'카카오톡 알림을 바꾸지 못했어요. 인터넷이 되면 다시 해 볼게요.';
   if(e.auth&&T){T=null;keep()}}
 const cut=(s,n)=>[...s].length>n?[...s].slice(0,n-1).join('')+'…':s;
 function talkPlan(k){const t=now(),l=P.filter(p=>due(p,k)||(k>t&&p.kind==='steps'&&p.status==='now'&&k>=p.start&&k<=p.end&&p.steps.some(s=>!s.done)));if(!l.length)return null;
