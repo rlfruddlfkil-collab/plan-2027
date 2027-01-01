@@ -64,4 +64,4 @@
 
 ## 시험
 
-Playwright가 설치된 곳에서 `node test/flow.cjs`와 `node test/talk.cjs`를 실행한다. 화면 사진은 `SHOTS`로 지정한 폴더에 저장된다.
+Playwright가 설치된 곳에서 `node test/flow.cjs`, `node test/talk.cjs`, `node test/design.cjs`를 실행한다. 화면 사진은 `SHOTS`로 지정한 폴더에 저장된다.
