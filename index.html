@@ -473,7 +473,7 @@ async function talkBack(){const q=new URLSearchParams(location.search);if(!q.has
   if(!l||l.st!==q.get('state')||Date.now()-l.t>9e5){talkErr='로그인을 완료하지 못했어요. 카카오톡 앱 대신 카카오계정으로 로그인해 주세요.';return draw()}
   turning=true;draw();
   try{await token({grant_type:'authorization_code',redirect_uri:HERE,code:q.get('code'),code_verifier:l.v})}
-  catch(e){turning=false;const first=!T?.cal;talkFail(e);if(first){if(e.auth)talkErr=`알림을 켜지 못했어요. 관리자에게 문의해 주세요. (${e.message})`;T=null;keep()}return draw()}
+  catch(e){turning=false;const first=!T?.cal;talkFail(e);if(first){talkErr=e.auth?`알림을 켜지 못했어요. 관리자에게 문의해 주세요. (${e.message})`:`알림을 켜지 못했어요. 다시 켜 주세요. (${why(e)})`;T=null;keep()}return draw()}
   await talkSetup()}
 /* 카카오가 잠시 막으면 로그인은 남겨 두고 캘린더 만들기만 다시 한다 */
 let setting=false;
@@ -490,7 +490,7 @@ async function talkMake(auto){if(setting||!T)return;
   try{const old=((await kapi('/v2/api/calendar/calendars',{filter:'USER'},'GET')).calendars||[]).find(c=>c.name===CAL);if(old)await kapi('/v2/api/calendar/delete/calendar',{calendar_id:old.id},'DELETE').catch(gone);
     T={...T,cal:(await kapi('/v2/api/calendar/create/calendar',{name:CAL,color:'GREEN',reminder:0})).calendar_id,ev:{},time:talkTime(),hold:'',dirty:false};tries=0;keep();talkErr='';draw();toast('카카오톡 알림을 켰어요.');talkSync()}
   catch(e){const again=T&&!e.auth&&busy(e);talkFail(e);if(again&&e.code===-10){T.hold=now();keep()}else if(again){talkErr=`카카오 요청이 지연되고 있어요. 이 화면을 열어 두면 자동으로 다시 시도해요. (${why(e)})`;keep();retry=setTimeout(()=>talkSetup(true),later())}else{T=null;keep()}draw()}finally{setting=false}}
-const why=e=>e.code??e.status??'연결',busy=e=>!e.status||e.status===429||e.status>=500||BUSY.includes(e.code);
+const why=e=>e.status?e.code??e.status:'연결',busy=e=>!e.status||e.status===429||e.status>=500||BUSY.includes(e.code);
 const BUSY=[-1,-7,-10,-603];
 function talkFail(e){talkErr=e.auth?'카카오 로그인이 끊겼어요. 다시 켜 주세요.':e.code===-402?'톡캘린더 사용에 동의해야 알림을 보낼 수 있어요.':e.status===403?'현재 등록된 사용자만 카카오톡 알림을 쓸 수 있어요':(e.status===404||e.status===400)&&!BUSY.includes(e.code)?'톡캘린더 일정을 찾지 못했어요. 알림은 마지막으로 켠 기기에서만 작동해요. 이 기기에서 받으려면 껐다가 다시 켜 주세요.':e.code===-10?full():e.status===429?`요청이 많아 알림을 업데이트하지 못했어요. 나중에 다시 시도해요. (${why(e)})`:`알림을 업데이트하지 못했어요. 나중에 다시 시도해요. (${why(e)})`;
   if(e.auth&&T){T=null;keep()}}
