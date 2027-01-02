@@ -31,7 +31,7 @@ for(const cs of['light','dark']){const p=await open(busy(5,1),{colorScheme:cs});
 {const p=await open(busy(1,1)),party=()=>p.locator('#party i').count();const first=await p.locator('.tile').first().getAttribute('data-id');
   await p.click('#h-p00');ok('last 7',await p.locator('#o-p00 .last i').count()===7&&await p.locator('#o-p00 .last .y').count()<7);await shot(p,'check');ok('stays in place',await p.locator('.tile').first().getAttribute('data-id')===first);
   await p.clock.runFor(2500);ok('last 7 gone',await p.locator('.last').count()===0);for(let i=0;i<6;i++)await p.click('#h-p01');
-  await p.click('#h-p01');ok('full stays',await p.locator('.tile.on').count()===2&&(await T(p,'#toast')).includes('한 번 빼기'));await p.click('#toast button');ok('one less',(await T(p,'#h-p01')).includes('5/6'));await p.click('#h-p01');
+  await p.click('#h-p01');ok('full stays',await p.locator('.tile.on').count()===2&&(await T(p,'#toast')).includes('1회 취소'));await p.click('#toast button');ok('one less',(await T(p,'#h-p01')).includes('5/6'));await p.click('#h-p01');
   await p.click('#t-goals');await p.click('#t-today');ok('done goes last',await p.locator('.tile').first().getAttribute('data-id')==='p02');
   ok('no party yet',await party()===0);await p.click('#h-p02');ok('party',await party()===36);await p.clock.runFor(3000);await p.click('#h-p02');await p.click('#h-p02');ok('party once a day',await party()===0);await p.reload();await p.click('#h-p02');await p.click('#h-p02');ok('party once after reload',await party()===0);await p.context().close()}
 {const p=await open([plan('a','','물 마시기')]);await p.click('#h-a');ok('no party for one',await p.locator('#party i').count()===0);await p.click('#h-a');ok('single toggles off',await p.locator('.tile.on').count()===0);await p.context().close()}
@@ -39,8 +39,8 @@ for(const cs of['light','dark']){const p=await open(busy(5,1),{colorScheme:cs});
 
 // 4. 어느 요일에 시작해도 첫 화면이 비지 않는다
 for(let d=7;d<14;d++){const p=await open(null,{},`2027-03-${two(d)}T03:00:00Z`);ok('no tip first',!await p.isVisible('#tip'));await p.click('[data-tpl="0"]');if(d===13)await shot(p,'form');ok('save in view',await p.evaluate(()=>document.querySelector('#gform .main').getBoundingClientRect().bottom<=innerHeight));await p.click('#gform .main');
-  const off=![1,3,5].includes(new Date(Date.UTC(2027,2,d)).getUTCDay()),s=await T(p,'#none');ok('first day '+d,off?s.includes('첫날은')&&s.includes('10분 걷기')&&(await T(p,'#toast')).includes('첫날은'):await p.locator('#list .tile').count()===1,s);
-  if(d===13){ok('saturday says monday',s.includes('첫날은 월요일이에요'));await shot(p,'saturday');await p.click('[data-try]');ok('try today',await p.locator('#list .tile.on').count()===1&&await p.locator('[data-try]').count()===0);await p.click('#list .hit');ok('undo try',await p.locator('[data-try]').count()===1)}await p.context().close()}
+  const off=![1,3,5].includes(new Date(Date.UTC(2027,2,d)).getUTCDay()),s=await T(p,'#none');ok('first day '+d,off?s.includes('시작일')&&s.includes('10분 걷기')&&(await T(p,'#toast')).includes('시작일'):await p.locator('#list .tile').count()===1,s);
+  if(d===13){ok('saturday says monday',s.includes('시작일: 월요일'));await shot(p,'saturday');await p.click('[data-try]');ok('try today',await p.locator('#list .tile.on').count()===1&&await p.locator('[data-try]').count()===0);await p.click('#list .hit');ok('undo try',await p.locator('[data-try]').count()===1)}await p.context().close()}
 
 // 쉬는 날 미리 하기: 하나를 눌러도 나머지가 남고 배지를 알린다
 {const p=await open([plan('a','','걷기',{days:[1]}),plan('b','','읽기',{days:[1],target:3})]);await p.click('#try-b');ok('try keeps others',await p.locator('[data-try]').count()===1&&(await T(p,'#toast')).includes('첫 체크'));await p.click('#try-a');ok('no empty heading',!(await T(p,'#none')).trim());await p.context().close()}
