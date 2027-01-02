@@ -108,8 +108,9 @@ select,.fld{min-width:0;max-width:100%}input[type=time],input[type=date]{-webkit
 <fieldset><legend>유형</legend><div class="row"><label class="chip"><input type="radio" name="kind" id="f-habit"><span>요일 반복</span></label><label class="chip"><input type="radio" name="kind" id="f-step"><span>할 일 목록</span></label></div><span class="hint" id="f-kind" hidden>기록이 있으면 유형을 변경할 수 없어요</span></fieldset>
 <div class="stack" id="f-h"><fieldset><legend>요일</legend><div class="seven" id="days"></div></fieldset>
 <div class="two"><div><label class="lab" for="f-target">하루 횟수</label><input class="fld" type="number" inputmode="numeric" min="1" max="99" id="f-target"></div><div><label class="lab" for="f-unit">단위</label><input class="fld" id="f-unit" maxlength="6" placeholder="번, 잔, 쪽"></div></div>
-<div class="two"><div><label class="lab" for="f-when">언제 (선택)</label><input class="fld" id="f-when" maxlength="40" placeholder="예: 퇴근하고"></div><div><label class="lab" for="f-time">알림 시각 (선택)</label><input class="fld" type="time" step="300" id="f-time"></div></div></div>
+<div><label class="lab" for="f-when">언제 (선택)</label><input class="fld" id="f-when" maxlength="40" placeholder="예: 퇴근하고"></div></div>
 <div id="f-s"><label class="lab" for="f-steps">할 일</label><textarea id="f-steps" rows="5" placeholder="시험 일정 확인하기&#10;교재 고르기&#10;1단원 끝내기"></textarea><span class="hint">한 줄에 하나씩 입력하세요</span></div>
+<div><label class="lab" for="f-time">알림 시각 (선택)</label><input class="fld" type="time" step="300" id="f-time"><span class="hint" id="f-thint">비워 두면 기본 시각에 알려 드려요</span></div>
 <details class="more" id="f-more"><summary>아이콘과 기간<span id="dn"></span></summary><div class="stack"><div class="row" id="f-icons"></div><div class="two"><div><label class="lab" for="f-start">시작일</label><input class="fld" type="date" id="f-start"></div><div><label class="lab" for="f-end">종료일</label><input class="fld" type="date" id="f-end"></div></div></div></details>
 <p class="err" id="ferr" role="alert" hidden></p><div class="foot"><button type="button" class="btn wide" data-close>취소</button><button class="btn main wide">저장</button></div></form></dialog>
 
@@ -244,7 +245,7 @@ const TABS={today:['오늘','check'],goals:['목표','target'],log:['기록','la
 $('nav').innerHTML=Object.entries(TABS).map(([k,[t,i]])=>`<button id="t-${k}" data-tab="${k}">${ic(i)}${t}</button>`).join('');
 $('mprev').innerHTML=ic('chevron-left');$('mnext').innerHTML=ic('chevron-right');$('gn').innerHTML=$('dn').innerHTML='<svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';$('addgoal').innerHTML=ic('plus')+'큰 목표';if(host){$('kakao').lastElementChild.textContent='카카오톡에 붙일 글 복사';$('copylink').hidden=true}$('saveimg').innerHTML=ic('download')+'이미지 저장';$('copylink').innerHTML=ic('link')+(web?'링크 복사':'글 복사');
 function yearSvg(l,label){const o=day(FIRST).getDay(),t=now();return `<svg class="yr" viewBox="0 0 530 70" role="img" aria-label="${esc(label)}">${DAYS.map((k,i)=>{const n=i+o,v=level(k,l);return `<rect x="${(n/7|0)*10+1}" y="${n%7*10+1}" width="8" height="8" rx="2" class="${v?'l'+v:''}${k===t?' t':''}"/>`}).join('')}</svg>`}
-function cell(k,pre){const[a,b]=count(k),t=now(),s=k===sel&&pre==='w';return `<button class="d ${a?a===b?'full':'some':b&&k<=t?'due':''}${k===t?' now':''}${s?' sel':''}" id="${pre}-${k}" data-day="${k}" ${(k<FIRST||k>LAST)&&k!==t?'disabled':''} ${s?'aria-current="date"':''} aria-label="${nice(k)}${b?`, ${b}개 중 ${a}개 함`:''}">${day(k).getDate()}</button>`}
+function cell(k,pre){const[a,b]=count(k),t=now(),s=k===sel&&pre==='w';return `<button class="d ${a?a===b?'full':'some':b&&k<=t?'due':''}${k===t?' now':''}${s?' sel':''}" id="${pre}-${k}" data-day="${k}" ${(k<FIRST||k>LAST)&&k!==t?'disabled':''} ${s?'aria-current="date"':''} aria-label="${nice(k)}${b?`, ${b}개 중 ${a}개 완료`:''}">${day(k).getDate()}</button>`}
 const picker=()=>`<div class="pick">${TPL.map((x,i)=>`<button data-tpl="${i}" style="--c:${tone(x[1])}">${ic(x[0])}${x[2]}</button>`).join('')}<button class="own" data-tpl="-1">${ic('plus')}직접 입력</button></div>`;
 const empty=()=>`<h2>목표 추가</h2><p class="sub">목표를 선택하거나 직접 입력하세요</p>${picker()}`;
 const folds=new Set(), CHEV='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
@@ -288,7 +289,7 @@ function drawToday(t){
     if(box.children[i]!==e)box.insertBefore(e,box.children[i]||null)});
   old.forEach(e=>e.remove());
   const s=streak();
-  $('msg').textContent=!P.length?'등록한 목표가 없어요':!n?(sel===t?'오늘 할 일 없음':'할 일 없음'):future?`할 일 ${n}개`:d===n?(sel===t&&s>1?`모두 완료 · ${s}일 연속`:'모두 완료'):d?`${n-d}개 남음`:`할 일 ${n}개`;
+  $('msg').textContent=!P.length?'등록한 목표가 없어요':!n?(sel===t?'오늘 할 일이 없어요':'할 일이 없어요'):future?`할 일 ${n}개`:d===n?(sel===t&&s>1?`모두 완료 · ${s}일 연속`:'모두 완료'):d?`${n-d}개 남음`:`할 일 ${n}개`;
   const y=shift(t,-1),[ya,yb]=count(y);$('rest').hidden=!(sel===t&&s-(level(t)===2?1:0)>0&&ya<yb&&run().used.has(week(y)));$('rest').textContent=`연속 기록 보호 사용 · ${s}일 연속 유지`;
   const nx=P.length&&sel===t&&!items.some(p=>planned(p,t))?nextDay():'',soon=nx?P.filter(p=>due(p,nx)&&!due(p,t)):[];
   $('none').innerHTML=!P.length&&!G.length?empty():!P.length?'<button class="btn main" data-tab="goals">세부 목표 추가</button>':soon.length?`<h2 ${n?'style="margin-top:24px"':''}>${begun()?'다음 일정':'시작일'}: ${dayIn(nx)}</h2><div class="tiles" style="margin-top:12px">${soon.map(p=>`<div class="tile" style="--c:${color(p)}"><div class="open" style="cursor:default">${sq(p.icon)}<span><b>${esc(name(p))}</b><span class="sub">${esc([goalOf(p)?.title,p.when].filter(Boolean).join(' · '))}</span></span></div><button class="btn" id="try-${p.id}" data-try="${p.id}" ${store?'':'disabled'}>오늘 완료</button></div>`).join('')}</div>`:'';
@@ -305,7 +306,7 @@ function drawLog(t){
   const sum=P.reduce((s,p)=>s+total(p),0),lit=DAYS.filter(k=>level(k)).length;
   $('stat').innerHTML=[[streak()+'일','연속'],[sum+'번','체크'],[lit+'일','기록한 날']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
   $('pass').textContent=!P.length?'':missed()?'연속 기록 보호 · 이번 주 사용함':tight()?'연속 기록 보호 · 이번 주 사용 불가':'연속 기록 보호 · 이번 주 1회 남음';
-  $('all').innerHTML=`<h2 style="margin-bottom:12px">2027년</h2>${yearSvg(P,`올해 ${lit}일 함`)}<div class="row sub" style="justify-content:space-between;margin-top:6px"><span>1월</span><span>6월</span><span>12월</span></div>`;
+  $('all').innerHTML=`<h2 style="margin-bottom:12px">2027년</h2>${yearSvg(P,`올해 ${lit}일 기록`)}<div class="row sub" style="justify-content:space-between;margin-top:6px"><span>1월</span><span>6월</span><span>12월</span></div>`;
   $('mname').textContent=month+1+'월';$('mprev').disabled=!month;$('mnext').disabled=month===11;
   $('grid').innerHTML=[...W].map(w=>`<span>${w}</span>`).join('')+'<i></i>'.repeat(new Date(Y,month,1).getDay())+DAYS.filter(k=>+k.slice(5,7)===month+1).map(k=>cell(k,'m')).join('');
   $('badges').innerHTML=badges().map(([n,i,g])=>`<li class="${g?'got':''}"><i>${ic(i)}</i>${n}${g?'':'<span class="sr" style="position:absolute;clip-path:inset(50%)"> 아직</span>'}</li>`).join('');
@@ -371,7 +372,7 @@ $('gdel').onclick=()=>{const g=G.find(x=>x.id===editing),l=P.filter(p=>p.goal===
 function openPlan(p,gid=''){if(!store)return;editing=p?.id||null;const n=now();$('ph').textContent=p?'세부 목표 수정':'세부 목표 추가';$('ferr').hidden=true;$('f-more').open=false;
   $('f-goal').innerHTML=G.map(g=>`<option value="${g.id}">${esc(g.title)}</option>`).join('')+'<option value="">없음</option>';$('f-goal').value=p?.goal??gid;if(!$('f-goal').value)$('f-goal').value='';
   const v={title:p?name(p):'',when:p?.when||'',unit:p?.unit||'',target:p?.target||1,time:p?.time||'',steps:p?.steps.map(s=>s.t).join('\n')||'',start:p?.start||(n<FIRST?FIRST:n>LAST?LAST:n),end:p?.end||LAST};for(const k in v)$('f-'+k).value=v[k];
-  $(p?.kind==='steps'?'f-step':'f-habit').checked=true;{const lock=!!p&&(total(p)>0||Object.values(p.log).some(v=>v>0));$('f-kind').hidden=!lock;$('f-step').disabled=lock&&p.kind!=='steps';$('f-habit').disabled=lock&&p.kind==='steps'}ALL.forEach(d=>$('w'+d).checked=(p?.days||ALL).includes(d));$('fi-'+IK.indexOf(p?.icon||'target')).checked=true;kind();$('dplan').showModal();$('dplan').scrollTop=0;if(!p)$('f-title').focus()}
+  $(p?.kind==='steps'?'f-step':'f-habit').checked=true;{const lock=!!p&&(total(p)>0||Object.values(p.log).some(v=>v>0));$('f-kind').hidden=!lock;$('f-step').disabled=lock&&p.kind!=='steps';$('f-habit').disabled=lock&&p.kind==='steps'}ALL.forEach(d=>$('w'+d).checked=(p?.days||ALL).includes(d));$('fi-'+IK.indexOf(p?.icon||'target')).checked=true;$('f-thint').hidden=!talkable;kind();$('dplan').showModal();$('dplan').scrollTop=0;if(!p)$('f-title').focus()}
 $('pform').onchange=kind;
 $('pform').onsubmit=e=>{e.preventDefault();const x=i=>$('f-'+i).value.trim(),bad=(m,f)=>{$('ferr').textContent=m;$('ferr').hidden=false;$(f).focus()},st=$('f-step').checked,days=ALL.filter(d=>$('w'+d).checked),lines=x('steps').split('\n').map(s=>s.trim().slice(0,120)).filter(Boolean).slice(0,100);
   if(!x('title'))return bad('세부 목표를 입력해 주세요','f-title');if(!st&&!days.length)return bad('요일을 선택해 주세요','w1');if(!st&&!(+x('target')>=1&&+x('target')<=99))return bad('횟수는 1~99 사이로 입력해 주세요','f-target');if(st&&!lines.length)return bad('할 일을 입력해 주세요','f-steps');
@@ -379,7 +380,10 @@ $('pform').onsubmit=e=>{e.preventDefault();const x=i=>$('f-'+i).value.trim(),bad
   const o=P.find(p=>p.id===editing),left=o?[...o.steps]:[],same=left.length===lines.length;
   const steps=lines.map((t,i)=>{const j=left.findIndex(s=>s&&s.t===t);if(j>=0){const s=left[j];left[j]=null;return s}return{t,done:same&&!lines.includes(o.steps[i].t)?o.steps[i].done:''}});
   const t0=now(),was=o?[...o.was]:[];if(o&&!st&&o.kind==='habit'&&o.start<t0&&!was.some(r=>r.k===t0)&&(o.days.join()!==days.join()||o.target!==+x('target')))was.push({k:t0,d:o.days,n:o.target});
-  put(clean({...(o||{id:uid(),made:Date.now(),status:'now',log:{}}),was,type:'plan',goal:x('goal'),title:x('title'),act:'',when:x('when'),unit:x('unit'),target:st?1:+x('target'),time:five(x('time')),icon:IK[on('fi')],kind:st?'steps':'habit',days,steps:st?steps:o?.steps||[],start:x('start'),end:x('end')}));$('dplan').close();toast((o?'수정했어요':'추가했어요')+(x('time')&&x('time')!==five(x('time'))?`. 알림 시각은 5분 단위로 설정돼요: ${five(x('time'))}`:''))};
+  put(clean({...(o||{id:uid(),made:Date.now(),status:'now',log:{}}),was,type:'plan',goal:x('goal'),title:x('title'),act:'',when:x('when'),unit:x('unit'),target:st?1:+x('target'),time:five(x('time')),icon:IK[on('fi')],kind:st?'steps':'habit',days,steps:st?steps:o?.steps||[],start:x('start'),end:x('end')}));$('dplan').close();
+  const at=five(x('time')),set=at&&at!==o?.time,d=new Date(),msg=(o?'수정했어요':'추가했어요')+(set&&x('time')!==at?`. 알림은 5분 단위로 설정돼요: ${at}`:'');
+  if(set&&talkable&&!T?.cal)return toast('카카오톡 알림을 켜야 알림이 와요','켜기',()=>{show('share');$('talkbox').scrollIntoView({block:'center'})});
+  toast(msg+(set&&T?.cal&&at<=two(d.getHours())+':'+two(d.getMinutes())?' (내일부터 적용)':''))};
 
 /* ===== 공유 카드 ===== */
 const BG=['#191919','#0d66c2','#18794e','#c2298a','#fee500'];
@@ -459,11 +463,11 @@ async function talkBack(){const q=new URLSearchParams(location.search);if(!q.has
   try{await token({grant_type:'authorization_code',redirect_uri:HERE,code:q.get('code'),code_verifier:l.v});
     const old=((await kapi('/v2/api/calendar/calendars',{filter:'USER'},'GET')).calendars||[]).find(c=>c.name===CAL);if(old)await kapi('/v2/api/calendar/delete/calendar',{calendar_id:old.id},'DELETE');
     T={...T,cal:(await kapi('/v2/api/calendar/create/calendar',{name:CAL,color:'GREEN',reminder:0})).calendar_id,ev:{},time:talkTime()};keep();talkErr='';draw();toast('카카오톡 알림을 켰어요.')}
-  catch(e){const first=!T?.cal;talkFail(e);if(first){if(e.auth)talkErr=`알림을 켜지 못했어요. 앱을 만든 사람에게 알려 주세요. (${e.message})`;T=null;keep()}draw()}}
+  catch(e){const first=!T?.cal;talkFail(e);if(first){if(e.auth)talkErr=`알림을 켜지 못했어요. 관리자에게 문의해 주세요. (${e.message})`;T=null;keep()}draw()}}
 function talkFail(e){talkErr=e.auth?'카카오 로그인이 끊겼어요. 다시 켜 주세요.':e.code===-402?'톡캘린더 사용에 동의해야 알림을 보낼 수 있어요.':e.status===403?'현재 등록된 사용자만 카카오톡 알림을 쓸 수 있어요':e.status===404||e.status===400?'톡캘린더 일정을 찾지 못했어요. 알림은 마지막으로 켠 기기에서만 작동해요. 이 기기에서 받으려면 껐다가 다시 켜 주세요.':e.status===429?'요청이 많아 알림을 업데이트하지 못했어요. 나중에 다시 시도해요.':'알림을 업데이트하지 못했어요. 연결되면 다시 시도해요.';
   if(e.auth&&T){T=null;keep()}}
 /* 세부 목표에 정한 시각이 있으면 그 시각, 없으면 기본 시각 */
-const five=t=>t&&t.slice(0,3)+two(t.slice(3)-t.slice(3)%5),talkAt=p=>p.kind==='habit'&&five(p.time)||talkTime();
+const five=t=>t&&t.slice(0,3)+two(t.slice(3)-t.slice(3)%5),talkAt=p=>five(p.time)||talkTime();
 const cut=(s,n)=>[...s].length>n?[...s].slice(0,n-1).join('')+'…':s;
 const talkDue=k=>{const t=now();return P.filter(p=>due(p,k)||(k>t&&p.kind==='steps'&&p.status==='now'&&k>=p.start&&k<=p.end&&p.steps.some(s=>!s.done)))};
 /* 제목은 50자까지라 이름이 다 안 들어가면 '외 n개'로 줄인다 */
@@ -475,17 +479,20 @@ function talkPlan(k,l){const t=now(),nm=p=>p.kind==='steps'&&k===t?(did(p,k)?p.s
 function talkSoon(){if(!talkable||!T?.cal||!ready)return;clearTimeout(talkTimer);talkTimer=setTimeout(()=>{talkTimer=0;talkSync()},1200)}
 /* 체크하자마자 앱을 닫아도 바뀐 내용이 나가게 한다 */
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&talkTimer){clearTimeout(talkTimer);talkTimer=0;talkSync()}});
+const gone=e=>{if(e.status!==400&&e.status!==404)throw e};
 async function talkSync(){if(talking){again=true;return}talking=true;const gen=T?.cal,live=()=>T&&T.cal===gen;
   try{const t=now(),iso=x=>x.toISOString().slice(0,19)+'Z';for(const id in T.ev)if(id<t)delete T.ev[id];
     for(let i=0;i<14&&live();i++){const k=shift(t,i),want={};if(k<=LAST)for(const p of talkDue(k)){const hm=talkAt(p);(want[hm===talkTime()?k:k+' '+hm]??=[hm,[]])[1].push(p)}
       /* 없어졌거나 이미 지난 시각으로 바뀐 일정은 지운다. 벌써 울린 일정은 그대로 둔다 */
       const at=hm=>{const[h,m]=hm.split(':').map(Number),d=day(k);d.setHours(h,m,0,0);return d};
-      for(const id of Object.keys(T.ev).filter(x=>x.startsWith(k)))if(live()&&(!want[id]||at(want[id][0])<=new Date())&&new Date(JSON.parse(T.ev[id].s).time.start_at)>new Date()){await kapi('/v2/api/calendar/delete/event',{event_id:T.ev[id].id},'DELETE');if(live()){delete T.ev[id];keep()}}
+      for(const id of Object.keys(T.ev).filter(x=>x.startsWith(k)))if(live()&&(!want[id]||at(want[id][0])<=new Date())&&new Date(JSON.parse(T.ev[id].s).time.start_at)>new Date()){await kapi('/v2/api/calendar/delete/event',{event_id:T.ev[id].id},'DELETE').catch(gone);if(live()){delete T.ev[id];keep()}}
       for(const id in want){if(!live())break;const[hm,l]=want[id],d=at(hm),have=T.ev[id];if(d<=new Date())continue;
         const event=JSON.stringify({...talkPlan(k,l),time:{start_at:iso(d),end_at:iso(new Date(+d+18e5)),time_zone:Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Seoul',all_day:false,lunar:false},reminders:[0]});
         if(have?.s===event)continue;
-        const j=await kapi(have?'/v2/api/calendar/update/event/host':'/v2/api/calendar/create/event',have?{event_id:have.id,event}:{calendar_id:gen,event});
-        if(live()){T.ev[id]={id:have?.id||j.event_id,s:event};keep()}}}
+        /* 톡캘린더에서 직접 지운 일정은 새로 만든다 */
+        const kept=have&&await kapi('/v2/api/calendar/update/event/host',{event_id:have.id,event}).then(()=>have.id,gone);if(!live())break;
+        const eid=kept||(await kapi('/v2/api/calendar/create/event',{calendar_id:gen,event})).event_id;
+        if(live()){T.ev[id]={id:eid,s:event};keep()}}}
     if(live()&&talkErr){talkErr='';drawTalk()}
   }catch(e){if(live()){talkFail(e);drawTalk()}}finally{talking=false;if(again){again=false;talkSoon()}}}
 function drawTalk(){$('talkbox').hidden=!talkable;if(!talkable)return;const on=!!T?.cal;$('talkon').hidden=!on;$('talkin').hidden=on;$('talkin').disabled=!store;
