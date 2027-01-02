@@ -452,11 +452,15 @@ addEventListener('storage',e=>{if(e.key!==KEY+'-talk'||!T?.cal)return;if(talking
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const talkTime=()=>/^([01]\d|2[0-3]):[0-5]\d$/.test(T?.time)?T.time:'21:00';
 const rand=()=>{const a=crypto.getRandomValues(new Uint8Array(32));return btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
-async function token(o){const x=await fetch('https://kauth.kakao.com/oauth/token',{method:'POST',keepalive:true,headers:{'Content-Type':'application/x-www-form-urlencoded;charset=utf-8'},body:new URLSearchParams({client_id:KAKAO_REST,...o})}),j=await x.json().catch(()=>({}));
+/* 카카오가 15초 안에 답하지 않으면 끊고 나중에 다시 한다 */
+async function call(url,o){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);try{const x=await fetch(url,{...o,signal:c.signal}),j=await x.json().catch(e=>{if(c.signal.aborted)throw e;return{}});return[x,j]}finally{clearTimeout(t)}}
+async function token(o){const had=T,[x,j]=await call('https://kauth.kakao.com/oauth/token',{method:'POST',keepalive:true,headers:{'Content-Type':'application/x-www-form-urlencoded;charset=utf-8'},body:new URLSearchParams({client_id:KAKAO_REST,...o})});
   if(!x.ok)throw Object.assign(new Error(j.error_code||'token'),{auth:x.status<500&&x.status!==429});
+  /* 기다리는 사이에 알림을 껐으면 되살리지 않는다 */
+  if(had&&!T)throw new Error('off');
   T={...T,at:j.access_token,exp:Date.now()+(j.expires_in-60)*1000,...(j.refresh_token?{rt:j.refresh_token}:{})};keep()}
 async function kapi(path,data,method='POST',retry=true){if(!(T.exp>Date.now()))await token({grant_type:'refresh_token',refresh_token:T.rt});
-  const q=new URLSearchParams(data||{}),body=method==='POST',x=await fetch('https://kapi.kakao.com'+path+(body||!data?'':'?'+q),{method,keepalive:true,headers:{Authorization:'Bearer '+T.at},...(body?{body:q}:{})}),j=await x.json().catch(()=>({}));
+  const q=new URLSearchParams(data||{}),body=method==='POST',[x,j]=await call('https://kapi.kakao.com'+path+(body||!data?'':'?'+q),{method,keepalive:true,headers:{Authorization:'Bearer '+T.at},...(body?{body:q}:{})});
   if(x.ok)return j;if(x.status===401&&retry){T.exp=0;return kapi(path,data,method,false)}
   throw Object.assign(new Error(j.msg||'kapi'),{status:x.status,code:j.code,auth:x.status===401})}
 async function talkLogin(){const v=rand(),st=rand(),h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
@@ -467,27 +471,28 @@ async function talkBack(){const q=new URLSearchParams(location.search);if(!q.has
   history.replaceState(null,'',location.pathname);let l=null;try{l=JSON.parse(pref('-login'))}catch{}pref('-login','');tab='share';
   if(q.has('error')){talkErr='카카오 로그인을 취소했어요.';return draw()}
   if(!l||l.st!==q.get('state')||Date.now()-l.t>9e5){talkErr='로그인을 완료하지 못했어요. 카카오톡 앱 대신 카카오계정으로 로그인해 주세요.';return draw()}
+  turning=true;draw();
   try{await token({grant_type:'authorization_code',redirect_uri:HERE,code:q.get('code'),code_verifier:l.v})}
-  catch(e){const first=!T?.cal;talkFail(e);if(first){if(e.auth)talkErr=`알림을 켜지 못했어요. 관리자에게 문의해 주세요. (${e.message})`;T=null;keep()}return draw()}
+  catch(e){turning=false;const first=!T?.cal;talkFail(e);if(first){if(e.auth)talkErr=`알림을 켜지 못했어요. 관리자에게 문의해 주세요. (${e.message})`;T=null;keep()}return draw()}
   await talkSetup()}
 /* 카카오가 잠시 막으면 로그인은 남겨 두고 캘린더 만들기만 다시 한다 */
 let setting=false;
-const KEPT=' 이미 등록된 알림은 그대로 와요.';
-const FULL='오늘 사용할 수 있는 카카오 알림 설정 횟수를 모두 썼어요. 내일 앱을 열면 자동으로 다시 설정돼요. (-10)';
+const full=()=>`오늘 사용할 수 있는 카카오 알림 설정 횟수를 모두 썼어요. 내일 앱을 열면 자동으로 다시 설정돼요.${T?.cal?' 이미 등록된 알림은 그대로 와요.':''} (-10)`;
 const alone=f=>navigator.locks?navigator.locks.request(KEY+'-talk',f):f();
 /* 실패할 때마다 1분, 10분, 1시간으로 늘린다 */
 let tries=0;const later=()=>[6e4,6e5,36e5][Math.min(tries++,2)];
-const talkSetup=auto=>alone(()=>talkMake(auto));
+let turning=false;
+const talkSetup=auto=>{turning=true;drawTalk();return alone(()=>talkMake(auto)).finally(()=>{turning=false;drawTalk()})};
 async function talkMake(auto){if(setting||!T)return;
   /* 다른 창에서 먼저 켰으면 그것을 이어받는다 */
   try{const s=JSON.parse(pref('-talk')||'null');if(s?.cal){T=s;talkErr='';return draw()}}catch{}
-  if(auto===true&&T.hold===now()){talkErr=FULL;return draw()}setting=true;clearTimeout(retry);
+  if(auto===true&&T.hold===now()){talkErr=full();return draw()}setting=true;clearTimeout(retry);
   try{const old=((await kapi('/v2/api/calendar/calendars',{filter:'USER'},'GET')).calendars||[]).find(c=>c.name===CAL);if(old)await kapi('/v2/api/calendar/delete/calendar',{calendar_id:old.id},'DELETE').catch(gone);
-    T={...T,cal:(await kapi('/v2/api/calendar/create/calendar',{name:CAL,color:'GREEN',reminder:0})).calendar_id,ev:{},time:talkTime(),hold:'',dirty:false};tries=0;keep();talkErr='';draw();toast('카카오톡 알림을 켰어요.')}
+    T={...T,cal:(await kapi('/v2/api/calendar/create/calendar',{name:CAL,color:'GREEN',reminder:0})).calendar_id,ev:{},time:talkTime(),hold:'',dirty:false};tries=0;keep();talkErr='';draw();toast('카카오톡 알림을 켰어요.');talkSync()}
   catch(e){const again=T&&!e.auth&&busy(e);talkFail(e);if(again&&e.code===-10){T.hold=now();keep()}else if(again){talkErr=`카카오 요청이 지연되고 있어요. 이 화면을 열어 두면 자동으로 다시 시도해요. (${why(e)})`;keep();retry=setTimeout(()=>talkSetup(true),later())}else{T=null;keep()}draw()}finally{setting=false}}
 const why=e=>e.code??e.status??'연결',busy=e=>!e.status||e.status===429||e.status>=500||BUSY.includes(e.code);
 const BUSY=[-1,-7,-10,-603];
-function talkFail(e){talkErr=e.auth?'카카오 로그인이 끊겼어요. 다시 켜 주세요.':e.code===-402?'톡캘린더 사용에 동의해야 알림을 보낼 수 있어요.':e.status===403?'현재 등록된 사용자만 카카오톡 알림을 쓸 수 있어요':(e.status===404||e.status===400)&&!BUSY.includes(e.code)?'톡캘린더 일정을 찾지 못했어요. 알림은 마지막으로 켠 기기에서만 작동해요. 이 기기에서 받으려면 껐다가 다시 켜 주세요.':e.code===-10?FULL+(T?.cal?KEPT:''):e.status===429?`요청이 많아 알림을 업데이트하지 못했어요. 나중에 다시 시도해요. (${why(e)})`:`알림을 업데이트하지 못했어요. 나중에 다시 시도해요. (${why(e)})`;
+function talkFail(e){talkErr=e.auth?'카카오 로그인이 끊겼어요. 다시 켜 주세요.':e.code===-402?'톡캘린더 사용에 동의해야 알림을 보낼 수 있어요.':e.status===403?'현재 등록된 사용자만 카카오톡 알림을 쓸 수 있어요':(e.status===404||e.status===400)&&!BUSY.includes(e.code)?'톡캘린더 일정을 찾지 못했어요. 알림은 마지막으로 켠 기기에서만 작동해요. 이 기기에서 받으려면 껐다가 다시 켜 주세요.':e.code===-10?full():e.status===429?`요청이 많아 알림을 업데이트하지 못했어요. 나중에 다시 시도해요. (${why(e)})`:`알림을 업데이트하지 못했어요. 나중에 다시 시도해요. (${why(e)})`;
   if(e.auth&&T){T=null;keep()}}
 /* 세부 목표에 정한 시각이 있으면 그 시각, 없으면 기본 시각 */
 const five=t=>t&&t.slice(0,3)+two(t.slice(3)-t.slice(3)%5),talkAt=p=>five(p.time)||talkTime();
@@ -504,10 +509,14 @@ function talkSoon(){if(!talkable||!T?.cal||!ready)return;clearTimeout(talkTimer)
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&talkTimer){clearTimeout(talkTimer);talkTimer=0;talkSync()}});
 /* 카카오는 잠깐 생긴 오류에도 400을 준다. 그때는 일정이 없어진 것으로 보지 않고 다음에 다시 한다 */
 const gone=e=>{if(e.status!==400&&e.status!==404||BUSY.includes(e.code))throw e};
+/* 로그인 유효 시간이 다 돼 가면 미리 늘려 둔다. 그래야 체크하고 바로 나가도 바뀐 내용이 나간다 */
+const stale=()=>talkable&&T?.cal&&!(T.exp-Date.now()>6e5);
+const warm=()=>{if(stale())alone(async()=>{fresh();if(stale())await token({grant_type:'refresh_token',refresh_token:T.rt})}).catch(e=>{if(e.auth){talkFail(e);drawTalk()}})};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)warm()});
 /* 창이 여러 개여도 한 번에 한 창만 보낸다 */
-async function talkSync(){if(talking){again=true;return}talking=true;
+async function talkSync(){if(talking){again=true;return}talking=true;clearTimeout(talkTimer);talkTimer=0;
   try{await alone(talkWork)}finally{talking=false;if(again){again=false;talkSoon()}}}
-async function talkWork(){fresh();if(!T?.cal)return drawTalk();if(T.hold===now()){talkErr=FULL+KEPT;return drawTalk()}clearTimeout(retry);const gen=T.cal,live=()=>T&&T.cal===gen;let sent=0;
+async function talkWork(){fresh();if(!T?.cal)return drawTalk();if(T.hold===now()){talkErr=full();return drawTalk()}clearTimeout(retry);const gen=T.cal,live=()=>T&&T.cal===gen;let sent=0;
   try{const t=now(),iso=x=>x.toISOString().slice(0,19)+'Z';
     /* 만들었지만 응답을 못 받은 일정을 찾아 지운다. 사용자가 직접 넣은 일정은 id가 오지 않는다 */
     if(T.dirty){const n=new Date(),has=new Set(Object.values(T.ev).map(e=>e.id)),l=(await kapi('/v2/api/calendar/events',{calendar_id:gen,from:iso(n),to:iso(new Date(+n+15*864e5)),limit:1000},'GET')).events||[];
@@ -527,8 +536,8 @@ for(const id in T.ev)if(id<t)delete T.ev[id];
         if(live()){T.ev[id]={id:eid,s:event};T.dirty=false;keep()}}}
     if(live())tries=0;if(live()&&talkErr){talkErr='';drawTalk()}
   }catch(e){if(live()){talkFail(e);if(T&&e.code===-10){T.hold=now();keep()}drawTalk();if(T&&e.code!==-10)retry=setTimeout(talkSoon,later())}}}
-function drawTalk(){$('talkbox').hidden=!talkable;if(!talkable)return;const on=!!T?.cal;$('talkon').hidden=!on;$('talkin').hidden=on;$('talkin').disabled=!store;
-  $('talkmsg').textContent=talkErr||(on?'정한 시각에 오늘의 목표를 카카오톡으로 알려 드려요. 앱을 일주일 동안 열지 않으면 알림이 중단돼요.':'오늘의 목표를 카카오톡으로 알려 드려요. 톡캘린더에 일정이 추가돼요.');if(document.activeElement!==$('talktime'))$('talktime').value=talkTime()}
+function drawTalk(){$('talkbox').hidden=!talkable;if(!talkable)return;const on=!!T?.cal;$('talkon').hidden=!on;$('talkin').hidden=on;$('talkin').disabled=!store||turning;
+  $('talkmsg').textContent=turning?'카카오톡 알림을 켜는 중이에요.':talkErr||(on?'정한 시각에 오늘의 목표를 카카오톡으로 알려 드려요. 앱을 일주일 동안 열지 않으면 알림이 중단돼요.':'오늘의 목표를 카카오톡으로 알려 드려요. 톡캘린더에 일정이 추가돼요.');if(document.activeElement!==$('talktime'))$('talktime').value=talkTime()}
 $('talkin').onclick=()=>T?.at&&!T.cal?talkSetup():talkLogin().catch(()=>toast('로그인 창을 열지 못했어요.'));
 $('talktime').onchange=e=>{fresh();if(!T||!e.target.value)return;const[h,m]=e.target.value.split(':').map(Number);T.time=two(h)+':'+two(m-m%5);keep();e.target.value=T.time;talkSoon();const d=new Date(),past=T.time<=two(d.getHours())+':'+two(d.getMinutes());toast((m%5?`5분 단위로 설정돼요: ${T.time}`:'알림 시각을 변경했어요')+(past?' (내일부터 적용)':''))};
 $('talkoff').onclick=async()=>{$('talkoff').disabled=true;const old=T;try{await kapi('/v2/api/calendar/delete/calendar',{calendar_id:T.cal},'DELETE');await kapi('/v1/user/unlink').catch(()=>{});toast('카카오톡 알림을 껐어요.')}catch{toast(`알림을 껐어요. 톡캘린더에 ‘${CAL}’ 캘린더가 남아 있으면 직접 지워 주세요.`)}if(T===old||T?.cal===old.cal){T=null;talkErr='';keep()}$('talkoff').disabled=false;drawTalk()};
@@ -560,7 +569,7 @@ $('byes').onclick=()=>{if(!back||!store)return;const all=[...G,...P],u=back.map(
 $('bundo').onclick=()=>{if(!undo||!store)return;[...undo].forEach(([id,x])=>x?put(x):drop(id));undo=null;$('bundo').hidden=true;$('bmsg').textContent='복원을 취소했어요'};
 function roll(){const t=now();if(t!==last){if(sel===last)sel=t;last=t;draw()}}setInterval(roll,60000);document.addEventListener('visibilitychange',roll);
 const openDlg=()=>['dgoal','dplan'].find(i=>$(i).open);
-function start(s){if(isDay(s?.sel)&&s.sel!==s.today)sel=s.sel;if(TABS[s?.tab])tab=s.tab;guest();draw();connect().then(()=>{if(talkable)talkBack().then(()=>{if(T?.at&&!T.cal&&!talkErr)talkSetup(true)});if(!s?.dlg)return;const i=setInterval(()=>{if(!ready)return;clearInterval(i);const t=TPL[s.tpl];s.dlg==='dgoal'?openGoal(G.find(g=>g.id===s.editing),t):openPlan(P.find(p=>p.id===s.editing));for(const[k,v]of s.vals||[]){const e=$(k);if(e)typeof v==='boolean'?e.checked=v:e.value=v}kind()},100)})}
+function start(s){if(isDay(s?.sel)&&s.sel!==s.today)sel=s.sel;if(TABS[s?.tab])tab=s.tab;guest();draw();connect().then(()=>{if(talkable)talkBack().then(()=>{warm();if(T?.at&&!T.cal&&!talkErr)talkSetup(true)});if(!s?.dlg)return;const i=setInterval(()=>{if(!ready)return;clearInterval(i);const t=TPL[s.tpl];s.dlg==='dgoal'?openGoal(G.find(g=>g.id===s.editing),t):openPlan(P.find(p=>p.id===s.editing));for(const[k,v]of s.vals||[]){const e=$(k);if(e)typeof v==='boolean'?e.checked=v:e.value=v}kind()},100)})}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>{const d=openDlg();return{sel,tab,today:now(),editing,tpl:TPL.indexOf(tpl),dlg:d||null,vals:d?[...$(d).querySelectorAll('input,textarea,select')].map(e=>[e.id,/radio|checkbox/.test(e.type)?e.checked:e.value]):null}});
 hot?.ready?hot.ready(start):start(hot?.data);
 if(web){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l);navigator.serviceWorker?.register('sw.js').catch(()=>{});
