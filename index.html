@@ -372,7 +372,7 @@ $('gdel').onclick=()=>{const g=G.find(x=>x.id===editing),l=P.filter(p=>p.goal===
 function openPlan(p,gid=''){if(!store)return;editing=p?.id||null;const n=now();$('ph').textContent=p?'세부 목표 수정':'세부 목표 추가';$('ferr').hidden=true;$('f-more').open=false;
   $('f-goal').innerHTML=G.map(g=>`<option value="${g.id}">${esc(g.title)}</option>`).join('')+'<option value="">없음</option>';$('f-goal').value=p?.goal??gid;if(!$('f-goal').value)$('f-goal').value='';
   const v={title:p?name(p):'',when:p?.when||'',unit:p?.unit||'',target:p?.target||1,time:p?.time||'',steps:p?.steps.map(s=>s.t).join('\n')||'',start:p?.start||(n<FIRST?FIRST:n>LAST?LAST:n),end:p?.end||LAST};for(const k in v)$('f-'+k).value=v[k];
-  $(p?.kind==='steps'?'f-step':'f-habit').checked=true;{const lock=!!p&&(total(p)>0||Object.values(p.log).some(v=>v>0));$('f-kind').hidden=!lock;$('f-step').disabled=lock&&p.kind!=='steps';$('f-habit').disabled=lock&&p.kind==='steps'}ALL.forEach(d=>$('w'+d).checked=(p?.days||ALL).includes(d));$('fi-'+IK.indexOf(p?.icon||'target')).checked=true;$('f-thint').hidden=!talkable;kind();$('dplan').showModal();$('dplan').scrollTop=0;if(!p)$('f-title').focus()}
+  $(p?.kind==='steps'?'f-step':'f-habit').checked=true;{const lock=!!p&&(total(p)>0||Object.values(p.log).some(v=>v>0));$('f-kind').hidden=!lock;$('f-step').disabled=lock&&p.kind!=='steps';$('f-habit').disabled=lock&&p.kind==='steps'}ALL.forEach(d=>$('w'+d).checked=(p?.days||ALL).includes(d));$('fi-'+IK.indexOf(p?.icon||'target')).checked=true;$('f-thint').hidden=!talkable;$('f-thint').textContent=T?.cal?'비워 두면 기본 시각에 알려 드려요':'카카오톡 알림을 켜면 이 시각에 알려 드려요';kind();$('dplan').showModal();$('dplan').scrollTop=0;if(!p)$('f-title').focus()}
 $('pform').onchange=kind;
 $('pform').onsubmit=e=>{e.preventDefault();const x=i=>$('f-'+i).value.trim(),bad=(m,f)=>{$('ferr').textContent=m;$('ferr').hidden=false;$(f).focus()},st=$('f-step').checked,days=ALL.filter(d=>$('w'+d).checked),lines=x('steps').split('\n').map(s=>s.trim().slice(0,120)).filter(Boolean).slice(0,100);
   if(!x('title'))return bad('세부 목표를 입력해 주세요','f-title');if(!st&&!days.length)return bad('요일을 선택해 주세요','w1');if(!st&&!(+x('target')>=1&&+x('target')<=99))return bad('횟수는 1~99 사이로 입력해 주세요','f-target');if(st&&!lines.length)return bad('할 일을 입력해 주세요','f-steps');
@@ -464,7 +464,8 @@ async function talkBack(){const q=new URLSearchParams(location.search);if(!q.has
     const old=((await kapi('/v2/api/calendar/calendars',{filter:'USER'},'GET')).calendars||[]).find(c=>c.name===CAL);if(old)await kapi('/v2/api/calendar/delete/calendar',{calendar_id:old.id},'DELETE');
     T={...T,cal:(await kapi('/v2/api/calendar/create/calendar',{name:CAL,color:'GREEN',reminder:0})).calendar_id,ev:{},time:talkTime()};keep();talkErr='';draw();toast('카카오톡 알림을 켰어요.')}
   catch(e){const first=!T?.cal;talkFail(e);if(first){if(e.auth)talkErr=`알림을 켜지 못했어요. 관리자에게 문의해 주세요. (${e.message})`;T=null;keep()}draw()}}
-function talkFail(e){talkErr=e.auth?'카카오 로그인이 끊겼어요. 다시 켜 주세요.':e.code===-402?'톡캘린더 사용에 동의해야 알림을 보낼 수 있어요.':e.status===403?'현재 등록된 사용자만 카카오톡 알림을 쓸 수 있어요':e.status===404||e.status===400?'톡캘린더 일정을 찾지 못했어요. 알림은 마지막으로 켠 기기에서만 작동해요. 이 기기에서 받으려면 껐다가 다시 켜 주세요.':e.status===429?'요청이 많아 알림을 업데이트하지 못했어요. 나중에 다시 시도해요.':'알림을 업데이트하지 못했어요. 연결되면 다시 시도해요.';
+const BUSY=[-1,-7,-10,-603];
+function talkFail(e){talkErr=e.auth?'카카오 로그인이 끊겼어요. 다시 켜 주세요.':e.code===-402?'톡캘린더 사용에 동의해야 알림을 보낼 수 있어요.':e.status===403?'현재 등록된 사용자만 카카오톡 알림을 쓸 수 있어요':(e.status===404||e.status===400)&&!BUSY.includes(e.code)?'톡캘린더 일정을 찾지 못했어요. 알림은 마지막으로 켠 기기에서만 작동해요. 이 기기에서 받으려면 껐다가 다시 켜 주세요.':e.status===429||e.code===-10?'요청이 많아 알림을 업데이트하지 못했어요. 나중에 다시 시도해요.':'알림을 업데이트하지 못했어요. 연결되면 다시 시도해요.';
   if(e.auth&&T){T=null;keep()}}
 /* 세부 목표에 정한 시각이 있으면 그 시각, 없으면 기본 시각 */
 const five=t=>t&&t.slice(0,3)+two(t.slice(3)-t.slice(3)%5),talkAt=p=>five(p.time)||talkTime();
@@ -479,7 +480,8 @@ function talkPlan(k,l){const t=now(),nm=p=>p.kind==='steps'&&k===t?(did(p,k)?p.s
 function talkSoon(){if(!talkable||!T?.cal||!ready)return;clearTimeout(talkTimer);talkTimer=setTimeout(()=>{talkTimer=0;talkSync()},1200)}
 /* 체크하자마자 앱을 닫아도 바뀐 내용이 나가게 한다 */
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&talkTimer){clearTimeout(talkTimer);talkTimer=0;talkSync()}});
-const gone=e=>{if(e.status!==400&&e.status!==404)throw e};
+/* 카카오는 잠깐 생긴 오류에도 400을 준다. 그때는 일정이 없어진 것으로 보지 않고 다음에 다시 한다 */
+const gone=e=>{if(e.status!==400&&e.status!==404||BUSY.includes(e.code))throw e};
 async function talkSync(){if(talking){again=true;return}talking=true;const gen=T?.cal,live=()=>T&&T.cal===gen;
   try{const t=now(),iso=x=>x.toISOString().slice(0,19)+'Z';for(const id in T.ev)if(id<t)delete T.ev[id];
     for(let i=0;i<14&&live();i++){const k=shift(t,i),want={};if(k<=LAST)for(const p of talkDue(k)){const hm=talkAt(p);(want[hm===talkTime()?k:k+' '+hm]??=[hm,[]])[1].push(p)}
@@ -491,6 +493,7 @@ async function talkSync(){if(talking){again=true;return}talking=true;const gen=T
         if(have?.s===event)continue;
         /* 톡캘린더에서 직접 지운 일정은 새로 만든다 */
         const kept=have&&await kapi('/v2/api/calendar/update/event/host',{event_id:have.id,event}).then(()=>have.id,gone);if(!live())break;
+        if(have&&!kept)await kapi('/v2/api/calendar/delete/event',{event_id:have.id},'DELETE').catch(gone);if(!live())break;
         const eid=kept||(await kapi('/v2/api/calendar/create/event',{calendar_id:gen,event})).event_id;
         if(live()){T.ev[id]={id:eid,s:event};keep()}}}
     if(live()&&talkErr){talkErr='';drawTalk()}
